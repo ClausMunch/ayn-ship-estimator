@@ -143,8 +143,9 @@ class GuideSystemTest extends TestCase
             ->assertSessionHasErrors(['slug', 'title']);
     }
 
-    public function test_commercial_placements_are_hidden_by_default_and_labelled_when_configured(): void
+    public function test_commercial_placements_are_hidden_when_disabled_and_labelled_when_configured(): void
     {
+        config(['guides.placements.article_top' => null, 'guides.placements.article_bottom' => null]);
         $guide = $this->guide();
         $this->get('/guides/'.$guide->slug)->assertDontSee('data-placement=', false)->assertDontSee('adsbygoogle', false);
         config(['guides.placements.article_top' => [

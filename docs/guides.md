@@ -40,19 +40,20 @@ Article content, navigation, canonical links, social metadata and Article JSON-L
 
 Before publishing setup instructions, record the actual device model, firmware/app versions, test date, original download sources and known limitations in the article. No gameplay content is seeded as tested.
 
-## Future sponsors and advertisements
+## Sponsors and advertisements
 
-All new commercial placements are **off by default**. No empty ad boxes or provider scripts are added to the guide pages. The existing estimator's AdSense integration is unchanged.
+JSAUX affiliate advertisements are enabled below the estimator, above the guide library search, and after published articles. They use `https://www.jsaux.com?sca_ref=12920699.jMdD04nQMb` and display coupon code `AYNGONNASHIP`, an affiliate disclosure, and no promised discount percentage or device compatibility. The coupon is selectable for copying. No additional provider scripts are loaded. The existing estimator's AdSense integration is unchanged.
 
 The single integration point is `resources/views/components/guide-placement.blade.php`, with configuration in `config/guides.php`. Available placements:
 
 | Key | Location |
 | --- | --- |
+| `home_bottom` | Home, below the estimator |
 | `index_top` | Library, between the introduction and search |
 | `article_top` | Article, between the header and reading area |
 | `article_bottom` | Article, after the reading area |
 
-Replace a `null` placement with a creative:
+Set a placement to `null` to disable it, or use a creative:
 
 ```php
 'article_bottom' => [
@@ -64,7 +65,7 @@ Replace a `null` placement with a creative:
 ],
 ```
 
-The component labels each creative as **Sponsored** or **Advertisement**, escapes its text and adds `rel="sponsored noopener noreferrer"` to its link. Invalid or non-HTTP(S) links suppress the creative. Editorial previews omit commercial placements.
+The component labels each creative as **Sponsored** or **Advertisement**, escapes its text and adds `rel="sponsored noopener noreferrer"` to its link. Optional `coupon` and `disclosure` fields display the affiliate code and disclosure. Invalid or non-HTTP(S) links suppress the creative. Editorial previews omit commercial placements.
 
 For a future ad network, extend this component at the same locations with its rendering code, load any provider script once in the guide layout, and connect the chosen consent integration there. No network-specific advertising or consent provider has been added. No affiliate account, sponsor agreement, impression/click tracking or automatic revenue reporting is included.
 

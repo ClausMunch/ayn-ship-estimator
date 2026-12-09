@@ -28,6 +28,7 @@
         <section id="calculator" aria-label="Shipping date calculator">
             @inertia
             <noscript><p class="rounded-xl border border-[#2a2a3a] bg-[#15151f] p-6 text-sm leading-7 text-[#a8a8bc]">Enable JavaScript to calculate a personalised estimate. You can still read the reported shipping batches, our methodology and all guides below.</p></noscript>
+            <x-guide-placement placement="home_bottom" />
         </section>
         <aside class="space-y-6">
             <section class="rounded-2xl border border-[#2a2a3a] bg-[#15151f] p-6">

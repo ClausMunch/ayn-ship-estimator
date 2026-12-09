@@ -16,8 +16,14 @@
                 @if (!empty($creative['description']))
                     <p class="mt-1 text-sm leading-7 text-[#a8a8bc]">{{ $creative['description'] }}</p>
                 @endif
+                @if (!empty($creative['coupon']))
+                    <p class="mt-3 text-sm text-[#e0e0e8]">Coupon code: <code class="inline-block rounded border border-[#393952] bg-[#0c0c14] px-3 py-1 font-mono text-[#c7d2fe] select-all">{{ $creative['coupon'] }}</code></p>
+                @endif
             </div>
             <a href="{{ $creative['url'] }}" rel="sponsored noopener noreferrer" class="text-sm text-[#a5b4fc]">{{ $creative['cta'] ?? 'Visit partner' }} <span aria-hidden="true">↗</span></a>
         </div>
+        @if (!empty($creative['disclosure']))
+            <p class="mt-4 text-xs leading-6 text-[#a8a8bc]">{{ $creative['disclosure'] }}</p>
+        @endif
     </aside>
 @endif
