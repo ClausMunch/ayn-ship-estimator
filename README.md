@@ -74,6 +74,24 @@ npm run dev      # or: bun run dev
 | `php artisan scrape` | Scrape the AYN shipping dashboard and update batch data |
 | `php artisan notify` | Check for estimate changes and notify verified subscribers |
 
+### Max storage variants and deployment
+
+AYN sometimes labels Max batches explicitly as `（512）`. The scraper now creates
+the corresponding 512 GB model variant on the first successful import of those
+records, using the existing Max model's colors. Unqualified Max records stay
+on their original model IDs; do not assume they are all 1 TB or automatically
+move existing subscriptions.
+
+For an existing, seeded deployment, build the frontend and run
+`php artisan scrape` once after deploying the code (no schema migration or
+re-seeding is required). This imports all explicitly labelled rows still
+available in AYN's dashboard. Repeated scrapes are idempotent. Exact reported
+prefix ranges now use their reported date before interpolation; this is batch
+coverage, not a customer's individual shipping confirmation.
+
+Regression checks: `php artisan test` and `node --test tests/js/estimation.test.js`.
+
+
 ## Scheduler
 
 The following jobs run automatically when the Laravel scheduler is active:

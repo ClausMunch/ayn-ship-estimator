@@ -25,6 +25,10 @@ class ScraperService
         'White Pro' => 'white-pro',
         'Clear Purple Max' => 'clear-purple-max',
         'Clear Purple Pro' => 'clear-purple-pro',
+        'Rainbow Max (512)' => 'rainbow-max-512',
+        'Black Max (512)' => 'black-max-512',
+        'White Max (512)' => 'white-max-512',
+        'Clear Purple Max (512)' => 'clear-purple-max-512',
     ];
 
     public function run(): ScrapeResult
@@ -138,14 +142,14 @@ class ScraperService
     public function parse(string $html): array
     {
         // Strip HTML tags to get plain text content
-        $text = strip_tags($html);
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $lines = preg_split('/\r?\n/', $text);
 
         $records = [];
         $currentDate = null;
 
         foreach ($lines as $line) {
-            $line = trim($line);
+            $line = trim(preg_replace('/[\p{Zs}\t]+/u', ' ', strtr($line, ['（' => '(', '）' => ')'])) ?? $line);
 
             // Match date heading: 2026/1/15 or 2026/01/15
             if (preg_match('/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/', $line, $m)) {
@@ -157,6 +161,7 @@ class ScraperService
             // Match shipping line: AYN Thor Rainbow Max: 1062xx--1114xx
             if ($currentDate && preg_match('/AYN\s+Thor\s+(.+?):\s*(\d{4})xx\s*--\s*(\d{4})xx/', $line, $m)) {
                 $name = trim($m[1]);
+                $name = preg_replace('/\s*\(\s*512\s*(?:GB\s*)?\)$/i', ' (512)', $name);
                 $slug = self::NAME_TO_SLUG[$name] ?? null;
 
                 if ($slug) {
@@ -179,6 +184,7 @@ class ScraperService
      */
     private function upsert(array $records): int
     {
+        $this->ensureCapacityVariants($records);
         $slugToId = ModelVariant::pluck('id', 'slug');
         $rowsByKey = [];
         $variantIds = [];
@@ -241,6 +247,37 @@ class ScraperService
         );
 
         return $new;
+    }
+
+    /**
+     * Provision the explicitly labelled capacity when it first appears in the
+     * source. Keep legacy, unqualified Max IDs, batches and subscriptions intact.
+     */
+    private function ensureCapacityVariants(array $records): void
+    {
+        $slugs = array_unique(array_column($records, 'slug'));
+        $nextOrder = (int) ModelVariant::max('display_order');
+
+        foreach ($slugs as $slug) {
+            if (! str_ends_with($slug, '-max-512')) {
+                continue;
+            }
+
+            $base = ModelVariant::where('slug', substr($slug, 0, -4))->first();
+
+            if (! $base) {
+                continue; // Same prerequisite as the original variants: seed:data.
+            }
+
+            ModelVariant::firstOrCreate(
+                ['slug' => $slug],
+                [
+                    'name' => $base->name.' (512 GB)',
+                    'display_order' => ++$nextOrder,
+                    'color_config' => $base->color_config,
+                ]
+            );
+        }
     }
 
     private function elapsed(int $startNs): int

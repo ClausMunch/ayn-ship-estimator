@@ -25,13 +25,21 @@ function getReadableTextColor(hex) {
 }
 
 export default function ModelSelector({ variants, selectedId, onSelect }) {
+    const orderedVariants = [...variants].sort((a, b) => {
+        const rank = (v) => {
+            const base = v.slug?.endsWith('-max-512') ? variants.find((x) => x.slug === v.slug.slice(0, -4)) : null;
+            return base ? base.display_order + 0.5 : v.display_order;
+        };
+        return rank(a) - rank(b);
+    });
+
     return (
         <div>
             <span className="block text-[10px] font-semibold uppercase tracking-[1.5px] text-[#555570] mb-2.5">
                 Model
             </span>
-            <div role="group" aria-label="Model variant" className="grid grid-cols-2 gap-1.5 mb-6">
-                {variants.map((v) => {
+            <div role="group" aria-label="Model variant" className="grid grid-cols-2 gap-1.5 mb-2">
+                {orderedVariants.map((v) => {
                     const active = v.id === selectedId;
                     const colors = v.color_config;
                     const activeBackground = colors.tagBg || '#1a1a28';
@@ -55,6 +63,9 @@ export default function ModelSelector({ variants, selectedId, onSelect }) {
                     );
                 })}
             </div>
+            <p className="text-[11px] text-[#a8a8bc] mb-6 leading-relaxed">
+                Max models marked 512 GB use explicitly labelled AYN batches. Other Max entries use batches where AYN did not specify capacity.
+            </p>
         </div>
     );
 }

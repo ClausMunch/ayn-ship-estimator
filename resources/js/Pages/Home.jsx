@@ -26,6 +26,11 @@ export default function Home({ variants, lastUpdated, csrfToken, signedTs }) {
     }, [orderInput, timeline]);
 
     const lastEnd = timeline.length > 0 ? timeline[timeline.length - 1].end : null;
+    const latestReportedBatch = useMemo(() => variants.flatMap((v) => v.shipping_batches)
+        .map((batch) => batch.ship_date?.slice(0, 10))
+        .filter(Boolean)
+        .sort()
+        .at(-1), [variants]);
 
     // Track page view on mount
     useEffect(() => {
@@ -70,8 +75,8 @@ export default function Home({ variants, lastUpdated, csrfToken, signedTs }) {
                         Check your order
                     </h2>
                     <p className="text-xs text-[#666680] font-light">
-                        Based on known shipping batches
-                        {lastUpdated && ` · Updated ${new Date(lastUpdated).toLocaleDateString()}`}
+                        {latestReportedBatch ? `Latest AYN-reported batch: ${latestReportedBatch}` : 'No AYN batches recorded'}
+                        {lastUpdated && <><br />Last successful import: {new Date(lastUpdated).toISOString().slice(0, 16).replace('T', ' ')} UTC</>}
                     </p>
                 </header>
 

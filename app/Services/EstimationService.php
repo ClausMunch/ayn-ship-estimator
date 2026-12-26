@@ -18,7 +18,7 @@ class EstimationService
     }
 
     /**
-     * @param  array<int, array{date: string, end: int}>  $timeline
+     * @param  array<int, array{date: string, end: int, ranges?: array<int, array{date: string, start: int, end: int}>}>  $timeline
      * @return array{type: string, date?: string, formatted: string}|null
      */
     public function estimateFromTimeline(array $timeline, int $orderPrefix): ?array
@@ -26,6 +26,26 @@ class EstimationService
 
         if (empty($timeline)) {
             return null;
+        }
+
+        // Match actual reported batches before interpolating between endpoints.
+        // An order prefix is evidence of batch coverage, not an individual dispatch.
+        $matchedDate = null;
+        foreach ($timeline as $point) {
+            foreach ($point['ranges'] ?? [] as $range) {
+                if ($orderPrefix >= $range['start'] && $orderPrefix <= $range['end']
+                    && ($matchedDate === null || $range['date'] < $matchedDate)) {
+                    $matchedDate = $range['date'];
+                }
+            }
+        }
+
+        if ($matchedDate !== null) {
+            return [
+                'type' => 'shipped',
+                'date' => $matchedDate,
+                'formatted' => $this->formatDate($this->toTimestamp($matchedDate)),
+            ];
         }
 
         // Already shipped
@@ -96,7 +116,7 @@ class EstimationService
      * Build deduplicated timeline sorted by cumulative end points.
      * Matches the JS buildTimeline() function.
      *
-     * @return array<int, array{date: string, end: int}>
+     * @return array<int, array{date: string, end: int, ranges?: array<int, array{date: string, start: int, end: int}>}>
      */
     public function buildTimeline(int $modelVariantId): array
     {
@@ -108,32 +128,34 @@ class EstimationService
     }
 
     /**
-     * @return array<int, array{date: string, end: int}>
+     * @return array<int, array{date: string, end: int, ranges?: array<int, array{date: string, start: int, end: int}>}>
      */
     private function buildTimelineFromBatches($batches): array
     {
-        // Group by date, keep max end per date
+        // Group by date, keeping the maximum endpoint and each actual range.
         $map = [];
         foreach ($batches as $batch) {
             $date = $batch->ship_date->format('Y-m-d');
-            $end = $batch->order_range_end;
-            if (! isset($map[$date]) || $end > $map[$date]) {
-                $map[$date] = $end;
+            $end = (int) $batch->order_range_end;
+            $start = (int) $batch->order_range_start;
+            $map[$date] ??= ['date' => $date, 'end' => $end, 'ranges' => []];
+            $map[$date]['end'] = max($map[$date]['end'], $end);
+            if ($start > 0 && $start <= $end) {
+                $map[$date]['ranges'][] = ['date' => $date, 'start' => $start, 'end' => $end];
             }
         }
 
-        // Convert to sorted array
-        $points = [];
-        foreach ($map as $date => $end) {
-            $points[] = ['date' => $date, 'end' => $end];
-        }
-        usort($points, fn ($a, $b) => $a['end'] <=> $b['end']);
+        $points = array_values($map);
+        usort($points, fn ($a, $b) => ($a['end'] <=> $b['end']) ?: strcmp($a['date'], $b['date']));
 
-        // Deduplicate: if two points have the same end, keep the earlier date
+        // Keep all actual ranges, including those from deduplicated endpoints.
         $deduped = [];
         foreach ($points as $p) {
             if (empty($deduped) || $p['end'] > $deduped[count($deduped) - 1]['end']) {
                 $deduped[] = $p;
+            } else {
+                $last = count($deduped) - 1;
+                array_push($deduped[$last]['ranges'], ...$p['ranges']);
             }
         }
 
@@ -151,7 +173,7 @@ class EstimationService
     }
 
     /**
-     * @param  array<int, array{date: string, end: int}>  $timeline
+     * @param  array<int, array{date: string, end: int, ranges?: array<int, array{date: string, start: int, end: int}>}>  $timeline
      */
     public function estimateDateFromTimeline(array $timeline, int $orderPrefix): ?Carbon
     {
