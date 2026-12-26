@@ -37,6 +37,7 @@
                 <dl class="mt-5 space-y-4 text-sm leading-7">
                     <div><dt class="font-semibold text-[#e0e0e8]">Source</dt><dd class="text-[#a8a8bc]"><a href="https://www.ayntec.com/pages/shipment-dashboard" class="text-[#a5b4fc] underline">AYN’s shipment dashboard</a></dd></div>
                     <div><dt class="font-semibold text-[#e0e0e8]">Last successful import</dt><dd class="text-[#a8a8bc]">@if ($lastUpdated)<time datetime="{{ $lastUpdated->toAtomString() }}">{{ $lastUpdated->utc()->format('j M Y, H:i') }} UTC</time>@else No successful import recorded yet.@endif</dd></div>
+                    <div><dt class="font-semibold text-[#e0e0e8]">Latest AYN-reported Thor batch</dt><dd class="text-[#a8a8bc]">@php $latestBatch = $variants->flatMap(fn ($variant) => $variant->shippingBatches)->sortByDesc('ship_date')->first(); @endphp @if ($latestBatch)<time datetime="{{ $latestBatch->ship_date->format('Y-m-d') }}">{{ $latestBatch->ship_date->format('j M Y') }}</time>@else No batch recorded yet.@endif</dd></div>
                 </dl>
                 <a href="#shipping-method" class="mt-5 inline-block text-sm text-[#a5b4fc]">How estimates work <span aria-hidden="true">↓</span></a>
             </section>
@@ -54,7 +55,7 @@
     </div>
     <section class="mt-14" aria-labelledby="shipping-batches-title">
         <h2 id="shipping-batches-title" class="text-2xl font-semibold text-white">Latest reported AYN Thor shipping batches</h2>
-        <p class="mt-3 max-w-3xl text-sm leading-7 text-[#a8a8bc]">The most recent batch stored for each model. Numbers below are four-digit order prefixes reported in batch data, not individual tracking numbers or counts of shipped devices.</p>
+        <p class="mt-3 max-w-3xl text-sm leading-7 text-[#a8a8bc]">The most recent batch stored for each model. Numbers below are four-digit order prefixes reported in batch data, not individual tracking numbers or counts of shipped devices. Max (512 GB) rows use explicitly labelled batches; unqualified Max rows retain the source’s unspecified capacity.</p>
         <div class="mt-6 overflow-x-auto rounded-xl border border-[#2a2a3a]">
             <table class="w-full text-left text-sm">
                 <caption class="sr-only">Latest reported batch by AYN Thor model, shipping date and order prefix range</caption>

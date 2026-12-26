@@ -28,7 +28,7 @@ export default function ResultDisplay({ result, orderInput, modelName, lastEnd }
 
         const note =
             result.type === 'shipped'
-                ? `Order ${orderInput}xx was in a batch shipped on or before this date.`
+                ? `Reported shipping progress covers prefix ${orderInput}xx on or before this date. Check your AYN order for individual confirmation.`
                 : result.type === 'estimated'
                   ? `Interpolated from known shipping batches for ${modelName}.`
                   : 'Extrapolated beyond known data — take with a grain of salt.';
@@ -62,6 +62,14 @@ export default function ResultDisplay({ result, orderInput, modelName, lastEnd }
                     </div>
                 )}
             </>
+        );
+    }
+
+    if (orderInput.length === 4) {
+        return (
+            <div className="text-center text-[#a8a8bc] text-xs p-4 leading-relaxed">
+                Not enough reported data for {modelName} to estimate this prefix yet.
+            </div>
         );
     }
 

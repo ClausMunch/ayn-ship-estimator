@@ -1,6 +1,6 @@
 /**
  * Build the cumulative end-point timeline for a variant from its shipping batches.
- * Returns sorted array of { date: "YYYY-MM-DD", end: number }
+ * Returns sorted endpoints and the actual reported ranges for each date.
  */
 export function buildTimeline(batches) {
     const map = new Map();
@@ -10,19 +10,25 @@ export function buildTimeline(batches) {
         if (!date || Number.isNaN(end)) {
             continue;
         }
-        if (!map.has(date) || end > map.get(date)) {
-            map.set(date, end);
+        const point = map.get(date) ?? { date, end, ranges: [] };
+        point.end = Math.max(point.end, end);
+        const start = Number(b.order_range_start);
+        if (b.order_range_start != null && Number.isInteger(start) && start > 0 && start <= end) {
+            point.ranges.push({ date, start, end });
         }
+        map.set(date, point);
     }
 
-    const points = Array.from(map, ([date, end]) => ({ date, end }));
-    points.sort((a, b) => a.end - b.end);
+    const points = Array.from(map.values());
+    points.sort((a, b) => a.end - b.end || String(a.date).localeCompare(String(b.date)));
 
     // Deduplicate: if two points have the same end, keep the earlier date
     const deduped = [];
     for (const p of points) {
         if (deduped.length === 0 || p.end > deduped[deduped.length - 1].end) {
             deduped.push(p);
+        } else {
+            deduped[deduped.length - 1].ranges.push(...p.ranges);
         }
     }
 
@@ -76,6 +82,16 @@ function formatDate(ts) {
  */
 export function estimateShipDate(timeline, orderPrefix) {
     if (!timeline || timeline.length === 0) return null;
+
+    // A reported batch covering this prefix takes precedence over interpolation.
+    // Prefix coverage is not confirmation of the customer's individual shipment.
+    const matched = timeline.flatMap((p) => p.ranges ?? [])
+        .filter((r) => orderPrefix >= r.start && orderPrefix <= r.end)
+        .sort((a, b) => toTimestamp(a.date) - toTimestamp(b.date))[0];
+    if (matched) {
+        const formatted = formatDate(toTimestamp(matched.date));
+        if (formatted) return { type: 'shipped', date: matched.date, formatted };
+    }
 
     // Already shipped
     if (orderPrefix <= timeline[0].end) {
