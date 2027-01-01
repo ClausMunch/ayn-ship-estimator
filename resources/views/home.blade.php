@@ -81,7 +81,7 @@
         <ul>
             <li><strong>Already shipped:</strong> the calculator places your prefix within reported shipping progress. Confirm your individual order using AYN’s email or order status.</li>
             <li><strong>Estimated:</strong> your prefix falls between two known batch endpoints. We interpolate between those dates.</li>
-            <li><strong>Projected:</strong> your prefix is beyond the known data. We extend the model’s average shipping pace from its first to its latest data point. This is less certain and requires at least two usable points.</li>
+            <li><strong>Projected:</strong> your prefix is beyond the known data. We extend the model’s average shipping pace from its first to its latest data point. This is less certain and requires at least two usable points. If that projected date has already passed (UTC), we show the model’s latest reported batch instead of a new shipping estimate.</li>
         </ul>
         <p>Order numbers are shared across models. A prefix is not a queue position, and reported batches can be incomplete. A calculated date can change as new data arrives. <a href="{{ route('about') }}">Read our full methodology and limitations</a>.</p>
     </section>

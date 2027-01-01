@@ -78,9 +78,10 @@ function formatDate(ts) {
  * Estimate ship date for a given order prefix using the timeline data points.
  * @param {Array<{date: string, end: number}>} timeline - per-model timeline, sorted by end ascending
  * @param {number} orderPrefix - 4-digit order prefix
- * @returns {{ type: 'shipped'|'estimated'|'extrapolated', date?: string, formatted: string } | null}
+ * @param {Date} now - comparison clock (UTC calendar day)
+ * @returns {{ type: 'shipped'|'estimated'|'extrapolated'|'expired', date?: string, latestReportedDate?: string, formatted: string } | null}
  */
-export function estimateShipDate(timeline, orderPrefix) {
+export function estimateShipDate(timeline, orderPrefix, now = new Date()) {
     if (!timeline || timeline.length === 0) return null;
 
     // A reported batch covering this prefix takes precedence over interpolation.
@@ -150,8 +151,23 @@ export function estimateShipDate(timeline, orderPrefix) {
         const overallRate = totalTime / totalOrders; // ms per order number
 
         const extra = (orderPrefix - last.end) * overallRate;
-        const formatted = formatDate(lastTs + extra);
+        const projectedTs = lastTs + extra;
+        const formatted = formatDate(projectedTs);
         if (!formatted) return null;
+
+        // A projection strictly before today (UTC) is no longer actionable.
+        // Keep the latest actual report separate from the missing projected date.
+        if (projectedTs < toTimestamp(now)) {
+            const latestReportedTs = Math.max(...timeline
+                .flatMap((point) => [point.date, ...(point.ranges ?? []).map((range) => range.date)])
+                .map(toTimestamp)
+                .filter(Number.isFinite));
+            return {
+                type: 'expired',
+                latestReportedDate: new Date(latestReportedTs).toISOString().slice(0, 10),
+                formatted: formatDate(latestReportedTs),
+            };
+        }
         return { type: 'extrapolated', formatted };
     }
 

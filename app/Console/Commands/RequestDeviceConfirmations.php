@@ -57,11 +57,7 @@ class RequestDeviceConfirmations extends Command
                 $subscriber->order_prefix,
             )?->startOfDay();
 
-            if (! $shipDate) {
-                continue;
-            }
-
-            $shippingPromptDate = $shipDate->copy()->addDays($followUpDays);
+            $shippingPromptDate = $shipDate?->copy()->addDays($followUpDays);
             $milestone = null;
 
             // Delivery is only inferred from a shipment the subscriber actually confirmed.
@@ -75,7 +71,8 @@ class RequestDeviceConfirmations extends Command
                 && ! $subscriber->delivered_not_yet_at
                 && $today->gte($deliveryPromptDate)) {
                 $milestone = 'delivered';
-            } elseif (! $subscriber->shipped_confirmed_at
+            } elseif ($shippingPromptDate
+                && ! $subscriber->shipped_confirmed_at
                 && ! $subscriber->shipped_confirmation_sent_at
                 && ! $subscriber->shipped_not_yet_at
                 && $today->gte($shippingPromptDate)) {

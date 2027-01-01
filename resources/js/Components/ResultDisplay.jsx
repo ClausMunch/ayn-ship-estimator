@@ -20,6 +20,13 @@ const STYLES = {
         dot: '#fbbf24',
         label: 'Projected Ship Date',
     },
+    expired: {
+        background: 'linear-gradient(135deg, #2a1a0a, #2f2015)',
+        border: '1px solid #5a3a1a',
+        color: '#fbbf24',
+        dot: '#fbbf24',
+        label: 'Awaiting New Shipping Data',
+    },
 };
 
 export default function ResultDisplay({ result, orderInput, modelName, lastEnd }) {
@@ -31,7 +38,9 @@ export default function ResultDisplay({ result, orderInput, modelName, lastEnd }
                 ? `Reported shipping progress covers prefix ${orderInput}xx on or before this date. Check your AYN order for individual confirmation.`
                 : result.type === 'estimated'
                   ? `Interpolated from known shipping batches for ${modelName}.`
-                  : 'Extrapolated beyond known data — take with a grain of salt.';
+                  : result.type === 'expired'
+                    ? 'The previous projection has passed without a reported batch covering this prefix. A reliable new ship date is not available yet.'
+                    : 'Extrapolated beyond known data — take with a grain of salt.';
 
         return (
             <>
@@ -49,12 +58,20 @@ export default function ResultDisplay({ result, orderInput, modelName, lastEnd }
                         />
                         {s.label}
                     </div>
+                    {result.type === 'expired' && (
+                        <div className="text-[11px] text-[#c1c1d2] mb-1">Latest reported batch for {modelName}</div>
+                    )}
                     <div className="font-sans text-[22px] font-bold text-white tracking-tight">
                         {result.formatted}
                     </div>
                     <div className="text-[11px] mt-2.5 opacity-60 font-light leading-relaxed">
                         {note}
                     </div>
+                    {result.type === 'expired' && (
+                        <div className="text-xs mt-3 leading-relaxed text-[#c1c1d2]">
+                            <a className="text-[#a5b4fc] underline" href="https://www.ayntec.com/pages/shipment-dashboard">Check AYN’s shipment dashboard</a> or your AYN order for individual confirmation.
+                        </div>
+                    )}
                 </div>
                 {lastEnd && (
                     <div className="text-[10px] text-[#444460] text-center mt-2 font-light">

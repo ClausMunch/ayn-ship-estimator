@@ -301,6 +301,7 @@ resources/js/
 1. Shipping batches are collected as data points: `(date, cumulative_order_end)`
 2. If your order prefix is at or below the first data point, your order **already shipped**
 3. If it falls between two data points, the date is **interpolated** linearly
-4. If it's beyond all known data, the date is **extrapolated** from the last two points
+4. If it's beyond all known data, the date is **extrapolated** using the full model history (first to last endpoint)
+5. If that extrapolated date is before today (UTC), the result is **expired**: show the latest reported batch date and no reliable ship estimate. The PHP date helper returns null so outdated projections cannot drive estimate-change mail or unconfirmed-shipment prompts.
 
 Both the JavaScript (client-side) and PHP (server-side for notifications) implementations produce identical results.
