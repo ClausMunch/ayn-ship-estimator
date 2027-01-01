@@ -25,7 +25,7 @@ class TrackingController extends Controller
         $validated = $request->validate([
             'model_variant_id' => 'required|integer|exists:model_variants,id',
             'order_prefix' => 'required|integer|min:1000|max:9999',
-            'result_type' => 'required|string|in:shipped,estimated,extrapolated',
+            'result_type' => 'required|string|in:shipped,estimated,extrapolated,expired',
         ]);
 
         EstimationLog::create($validated);

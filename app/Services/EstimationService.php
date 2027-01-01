@@ -10,7 +10,7 @@ class EstimationService
     /**
      * Estimate ship date for a given model variant and 4-digit order prefix.
      *
-     * @return array{type: string, date?: string, formatted: string}|null
+     * @return array{type: string, date?: string, latestReportedDate?: string, formatted: string}|null
      */
     public function estimate(int $modelVariantId, int $orderPrefix): ?array
     {
@@ -19,7 +19,7 @@ class EstimationService
 
     /**
      * @param  array<int, array{date: string, end: int, ranges?: array<int, array{date: string, start: int, end: int}>}>  $timeline
-     * @return array{type: string, date?: string, formatted: string}|null
+     * @return array{type: string, date?: string, latestReportedDate?: string, formatted: string}|null
      */
     public function estimateFromTimeline(array $timeline, int $orderPrefix): ?array
     {
@@ -103,9 +103,29 @@ class EstimationService
 
             $extra = ($orderPrefix - $last['end']) * $overallRate;
 
+            $projectedTs = $lastTs + $extra;
+
+            // Match the JS UTC calendar-day rule. Do not treat the date of the
+            // latest reported batch as an estimate for this unreported prefix.
+            if ($projectedTs < Carbon::today('UTC')->getTimestampMs()) {
+                $latestReportedDate = $last['date'];
+                foreach ($timeline as $point) {
+                    $latestReportedDate = max($latestReportedDate, $point['date']);
+                    foreach ($point['ranges'] ?? [] as $range) {
+                        $latestReportedDate = max($latestReportedDate, $range['date']);
+                    }
+                }
+
+                return [
+                    'type' => 'expired',
+                    'latestReportedDate' => $latestReportedDate,
+                    'formatted' => $this->formatDate($this->toTimestamp($latestReportedDate)),
+                ];
+            }
+
             return [
                 'type' => 'extrapolated',
-                'formatted' => $this->formatDate($lastTs + $extra),
+                'formatted' => $this->formatDate($projectedTs),
             ];
         }
 
@@ -181,12 +201,12 @@ class EstimationService
     }
 
     /**
-     * @param  array{type: string, date?: string, formatted: string}|null  $result
+     * @param  array{type: string, date?: string, latestReportedDate?: string, formatted: string}|null  $result
      */
     private function dateFromResult(?array $result): ?Carbon
     {
 
-        if (! $result) {
+        if (! $result || $result['type'] === 'expired') {
             return null;
         }
 
